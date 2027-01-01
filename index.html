@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>100 Liegestütze am Tag</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<meta name="theme-color" content="#000919">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Liegestütze">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1628);--ink:light-dark(#000919,#edf1f8);--soft:light-dark(#525c6e,#a9b4c6);--line:light-dark(#d8dde6,#2b3950);--track:#000919;--mark:#ffd84a;--ok:#35d07f;--miss:#d62839;--hit:light-dark(#000919,#a9c0ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:30px}p{margin:0}
+.band{padding:clamp(24px,4vw,48px) max(16px,calc((100vw - 1160px)/2))}
+button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+button:disabled,input:disabled{opacity:.5;cursor:default}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--track);color:#fff;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px clamp(28px,4vw,56px);align-items:center;padding-top:calc(clamp(24px,4vw,48px) + env(safe-area-inset-top))}
+.top h1{font-size:clamp(34px,5vw,48px)}
+#day{font-size:18px;margin:6px 0 20px}
+#done{width:100%;min-height:84px;border:3px solid #fff;border-radius:8px;background:none;color:#fff;font:700 32px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;display:flex;align-items:center;justify-content:center;gap:14px;transition:background .15s}
+#done svg{width:34px;height:34px;flex:none}#done path{opacity:0}
+#done.miss{background:var(--miss)}#done[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#14122e}#done[aria-pressed=true] path{opacity:1}
+.first{margin-top:20px}.first label{display:block;font-weight:600;margin-bottom:8px}
+.step{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px}
+.step button,.step input{height:56px;border:2px solid #fff;border-radius:8px;background:none;color:#fff;text-align:center;font:700 30px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.step input{width:100%;background:#fff;color:#231512;appearance:textfield}.step input::-webkit-inner-spin-button{appearance:none}
+.step input::placeholder{color:#6f5751;opacity:1}
+#hint,#msg{min-height:24px;margin-top:8px}
+.link{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;color:inherit}
+.lane{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;width:100%;min-height:0;height:clamp(25px,3.4vw,32px);padding:0;border:0;border-top:2px solid #fff;background:none;color:#fff;text-align:left;font-size:14px;font-weight:500}
+.lane:last-child{border-bottom:2px solid #fff}.lane:hover,.lane[aria-current=true]{background:#ffffff1f}
+.lane>span:last-child{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:2px;height:56%}
+.lane i{background:#ffffff38;border-radius:1px}.lane i.ok{background:var(--ok)}.lane i.miss{background:#ff5757}.lane i.now{box-shadow:0 0 0 2px #fff}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+<section class="band top">
+  <div>
+    <h1>100 Liegestütze am Tag</h1>
+    <p id="day"></p>
+    <button id="done" aria-pressed="false" disabled><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="2" y="2" width="30" height="30" rx="5"/><path d="M8 17l7 7L27 10" stroke-width="5"/></svg><span id="doneText">100 abhaken</span></button>
+    <div class="first">
+      <label for="first">Erster Anlauf: wie viele am Stück?</label>
+      <div class="step"><button id="minus" aria-label="Eine weniger" disabled>−</button><input id="first" type="number" inputmode="numeric" min="0" max="999" placeholder="–" disabled><button id="plus" aria-label="Eine mehr" disabled>+</button></div>
+      <p id="hint"></p>
+    </div>
+    <button class="link" id="today" hidden>Zurück zu heute</button>
+    <p id="msg" role="status">Lade deine Einträge …</p>
+  </div>
+  <div id="track" role="group" aria-label="Jahresübersicht, eine Bahn pro Monat"></div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding-block:28px;border-bottom:1px solid var(--line)}
+.stats .num{font-size:clamp(38px,6vw,60px)}.stats p:last-child{color:var(--soft)}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band stats">
+  <div><p class="num" id="sDone">0</p><p>von 365 Tagen geschafft</p></div>
+  <div><p class="num" id="sRun">0</p><p>Tage in Serie</p></div>
+  <div><p class="num" id="sSum">0</p><p>Liegestütze insgesamt</p></div>
+  <div><p class="num" id="sMax">–</p><p>Rekord im ersten Anlauf</p></div>
+</section>
+
+<style>
+.low{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(28px,4vw,56px)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;margin-bottom:12px}
+.head div{display:flex;gap:6px}.nav{width:44px;border:1px solid var(--line);border-radius:8px;background:none;font-size:20px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal span{text-align:center;color:var(--soft);font-size:14px}
+.cal button{height:54px;padding:4px 0;border:1px solid var(--line);border-radius:6px;background:none;display:grid;align-content:center;font-size:14px;line-height:1.15}
+.cal b{font:700 20px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;min-height:20px}
+.cal .ok{background:var(--ok);border-color:var(--ok);color:#14122e}.cal .miss{background:var(--miss);border-color:var(--miss);color:#fff}
+.cal .sel{outline:3px solid var(--ink);outline-offset:1px}
+.note{color:var(--soft);margin-top:12px}
+#chart{display:block;width:100%;height:330px}#chart text{fill:var(--soft);font-size:14px}
+#paste{width:100%;height:110px;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:16px/1.4 monospace}
+#copy,#imp,#load{border:1px solid var(--line);border-radius:8px;background:none;padding:0 16px;margin-top:12px}
+@media(max-width:700px){.low{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band low">
+  <div>
+    <div class="head"><h2 id="mName"></h2><div><button class="nav" id="prev" aria-label="Voriger Monat">‹</button><button class="nav" id="next" aria-label="Nächster Monat">›</button></div></div>
+    <div class="cal" id="cal"></div>
+    <p class="note">Grün heißt geschafft, Rot heißt nicht gemacht. Die große Zahl ist dein erster Anlauf. Tippe auf einen vergangenen Tag, um ihn nachzutragen.</p>
+  </div>
+  <div>
+    <div class="head"><h2>Dein erster Anlauf</h2></div>
+    <svg id="chart" role="img" aria-label="Verlauf der Liegestütze im ersten Anlauf"></svg>
+    <p class="note" id="cNote"></p>
+    <button id="copy">Alle Einträge als CSV kopieren</button> <button id="imp">Sicherung einspielen</button>
+    <div id="box" hidden><textarea id="paste" aria-label="Kopierte CSV hier einfügen" placeholder="Kopierte CSV hier einfügen"></textarea><button id="load">Einträge übernehmen</button></div>
+    <p class="note">Deine Einträge liegen nur auf diesem Gerät. Kopiere ab und zu die CSV in deine Notizen, dann geht nichts verloren.</p>
+  </div>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), Y=2027, N=365;
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dates=Array.from({length:N},(_,i)=>new Date(Y,0,1+i)), keys=dates.map(key);
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const now=()=>{const k=key(new Date());return k<keys[0]?0:k>keys[N-1]?N-1:keys.indexOf(k)};
+let today=now(), sel=today, month=dates[sel].getMonth(), ready=false, db=null;
+let docs={}; const pend={}, busy={}, timers={};
+const get=i=>pend[keys[i]]||docs[keys[i]]||{done:false,first:null};
+const clean=d=>({done:d?.done===true,first:Number.isFinite(d?.first)?Math.min(999,Math.max(0,Math.round(d.first))):null});
+
+// Jahresbahn: einmal aufbauen, danach nur Klassen ändern
+const cells=[];
+MON.forEach((m,mi)=>{
+  const b=document.createElement('button'),l=document.createElement('span'),r=document.createElement('span');
+  b.className='lane';b.setAttribute('aria-label',m+' anzeigen');l.textContent=m.slice(0,3);
+  dates.forEach((d,i)=>{if(d.getMonth()===mi){cells[i]=document.createElement('i');r.append(cells[i])}});
+  b.append(l,r);b.onclick=()=>{month=mi;drawMonth();draw()};$('track').append(b);
+});
+
+let calBtns=[];
+function drawMonth(){
+  $('mName').textContent=MON[month]+' '+Y;$('prev').disabled=month===0;$('next').disabled=month===11;
+  const c=$('cal');c.replaceChildren();calBtns=[];
+  for(const w of['Mo','Di','Mi','Do','Fr','Sa','So']){const s=document.createElement('span');s.textContent=w;c.append(s)}
+  dates.forEach((d,i)=>{
+    if(d.getMonth()!==month)return;
+    const b=document.createElement('button'),n=document.createElement('b'),t=document.createElement('small');
+    if(d.getDate()===1)b.style.gridColumnStart=(d.getDay()+6)%7+1;
+    t.textContent=d.getDate();b.append(n,t);b.onclick=()=>{pick(i);if(matchMedia('(max-width:820px)').matches)scrollTo({top:0})};
+    c.append(b);calBtns.push([i,b,n]);
+  });
+}
+function pick(i){sel=i;month=dates[i].getMonth();drawMonth();draw(true)}
+
+const missed=i=>ready&&i<today&&!get(i).done;
+function draw(force){
+  const e=get(sel), d=dates[sel];
+  $('day').textContent=`Tag ${sel+1} von ${N}, ${d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}`;
+  $('done').setAttribute('aria-pressed',e.done);$('doneText').textContent=e.done?'100 geschafft':missed(sel)?'Nicht gemacht':'100 abhaken';$('done').className=missed(sel)?'miss':'';
+  for(const id of['done','first','minus','plus'])$(id).disabled=!ready;
+  const f=$('first');if(force===true||document.activeElement!==f)f.value=e.first??'';
+  let p=sel-1;while(p>=0&&get(p).first==null)p--;
+  let h='';
+  if(e.first!=null&&p>=0){const x=e.first-get(p).first;h=x>0?`${x} mehr als beim letzten Mal`:x<0?`${-x} weniger als beim letzten Mal`:'Genauso viele wie beim letzten Mal'}
+  else if(p>=0)h=`Letztes Mal: ${get(p).first}`;
+  $('hint').textContent=h;$('today').hidden=sel===today;
+  let n=0,max=null;
+  for(let i=0;i<N;i++){const x=get(i);if(x.done)n++;if(x.first!=null)max=Math.max(max??0,x.first);cells[i].className=(x.done?'ok ':missed(i)?'miss ':'')+(i===today?'now':'')}
+  let r=0,i=get(today).done?today:today-1;while(i>=0&&get(i).done){r++;i--}
+  $('sDone').textContent=n;$('sRun').textContent=r;$('sSum').textContent=(n*100).toLocaleString('de-DE');$('sMax').textContent=max??'–';
+  [...$('track').children].forEach((b,m)=>b.setAttribute('aria-current',m===month));
+  for(const[i,b,nn]of calBtns){const x=get(i);nn.textContent=x.first??'';b.className=(x.done?'ok ':missed(i)?'miss ':'')+(i===sel?'sel':'');b.disabled=i>today;
+    b.setAttribute('aria-label',`${dates[i].getDate()}. ${MON[month]}, ${x.done?'geschafft':missed(i)?'nicht gemacht':'offen'}${x.first!=null?', erster Anlauf '+x.first:''}`)}
+  chart();
+}
+
+function chart(){
+  const s=$('chart'),w=s.clientWidth,h=330;if(!w)return;
+  const pts=[];for(let i=0;i<N;i++){const f=get(i).first;if(f!=null)pts.push([i,f])}
+  const last=Math.max(13,pts.length?pts.at(-1)[0]:0), top=Math.max(100,...pts.map(p=>p[1]))*1.1;
+  const x=i=>40+i/last*(w-64), y=v=>h-30-v/top*(h-46);
+  let o='';
+  for(const v of[0,50,100])o+=`<line x1="40" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v===100?'stroke-width="2" stroke-dasharray="6 5"':''}/><text x="32" y="${y(v)+5}" text-anchor="end">${v}</text>`;
+  const lab=i=>dates[i].getDate()+'.'+(dates[i].getMonth()+1)+'.';
+  o+=`<text x="40" y="${h-6}">${lab(0)}</text><text x="${w-4}" y="${h-6}" text-anchor="end">${lab(last)}</text>`;
+  if(pts.length){
+    o+=`<polyline fill="none" stroke="var(--hit)" stroke-width="3" stroke-linejoin="round" points="${pts.map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`;
+    const rad=pts.length>60?2.5:5;
+    o+=pts.map(p=>`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="${rad}" fill="var(--hit)"><title>${lab(p[0])} ${p[1]}</title></circle>`).join('');
+    const l=pts.at(-1);o+=`<text x="${x(l[0])}" y="${y(l[1])+(pts.length>1&&pts.at(-2)[1]>l[1]?24:-12)}" text-anchor="middle" style="fill:var(--ink);font-weight:600;font-size:18px">${l[1]}</text>`;
+  }
+  s.innerHTML=o;
+  $('cNote').textContent=pts.length?'Die gestrichelte Linie ist das Ziel: alle 100 am Stück.':'Sobald du deinen ersten Anlauf einträgst, startet hier deine Kurve. Die gestrichelte Linie sind alle 100 am Stück.';
+}
+
+function say(t,retry){const m=$('msg');m.textContent=t;if(retry){const b=document.createElement('button');b.className='link';b.textContent='Erneut versuchen';b.onclick=()=>Object.keys(pend).forEach(flush);m.append(' ',b)}}
+function edit(patch,wait){
+  if(!ready)return;const k=keys[sel];pend[k]={...get(sel),...patch};draw();
+  clearTimeout(timers[k]);timers[k]=setTimeout(()=>flush(k),wait);
+}
+async function flush(k){
+  if(busy[k]||!pend[k])return;busy[k]=true;say('Speichere …');
+  try{
+    while(pend[k]){
+      const v=pend[k],ref=db.doc('days/'+k);
+      try{await ref.set({...v})}catch(e){if(e?.code!=='unavailable')throw e;await new Promise(r=>setTimeout(r,800+Math.random()*800));await ref.set({...v})}
+      docs[k]=v;if(pend[k]===v)delete pend[k];
+    }
+    if(!Object.keys(pend).length)say('Gespeichert');
+  }catch(e){say(e?.code==='invalid_argument'?'Nur der Besitzer kann hier eintragen.':'Noch nicht gespeichert.',e?.code!=='invalid_argument')}
+  busy[k]=false;
+}
+
+$('done').onclick=()=>edit({done:!get(sel).done},0);
+const setFirst=(v,w)=>{const n=v===''||!Number.isFinite(+v)?null:Math.min(999,Math.max(0,Math.round(+v)));edit(n>=100?{first:n,done:true}:{first:n},w)};
+$('first').oninput=e=>setFirst(e.target.value,700);
+$('first').onblur=()=>draw(true);
+$('first').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+const bump=d=>{let p=sel;while(p>=0&&get(p).first==null)p--;setFirst((p>=0?get(p).first:0)+d,700);$('first').value=get(sel).first??''};
+$('minus').onclick=()=>bump(-1);$('plus').onclick=()=>bump(1);
+$('today').onclick=()=>pick(today);
+$('prev').onclick=()=>{month--;drawMonth();draw()};$('next').onclick=()=>{month++;drawMonth();draw()};
+$('copy').onclick=async()=>{
+  const rows=['Datum;Geschafft;Erster Anlauf'];for(let i=0;i<=today;i++){const e=get(i);rows.push(`${keys[i]};${e.done?'ja':'nein'};${e.first??''}`)}
+  try{await navigator.clipboard.writeText(rows.join('\n'));$('copy').textContent='Kopiert'}catch{$('copy').textContent='Kopieren wurde blockiert'}
+  setTimeout(()=>$('copy').textContent='Alle Einträge als CSV kopieren',2000);
+};
+// Tageswechsel, wenn die Seite offen bleibt
+const roll=()=>{const t=now();if(t!==today){const was=sel===today;today=t;was&&document.activeElement!==$('first')?pick(t):draw()}};
+setInterval(roll,30000);document.addEventListener('visibilitychange',roll);
+
+drawMonth();draw();
+const ro=new ResizeObserver(chart);ro.observe($('chart'));
+
+// Speicher: nur auf diesem Gerät
+const LS='liegestuetze-2027';
+try{const raw=JSON.parse(localStorage.getItem(LS)||'{}');for(const k of keys)if(raw[k])docs[k]=clean(raw[k]);ready=true;say('')}
+catch{say('Dieser Browser erlaubt kein Speichern.')}
+const store=(k,v)=>{const a={...docs,[k]:v};localStorage.setItem(LS,JSON.stringify(a))};
+db={doc:p=>({set:async v=>store(p.slice(5),v)})};
+navigator.storage?.persist?.().catch(()=>{});
+$('imp').onclick=()=>{$('box').hidden=!$('box').hidden};
+$('load').onclick=()=>{
+  const a={...docs};let n=0;
+  for(const l of $('paste').value.split(/\r?\n/)){const[k,d,f]=l.trim().split(';');if(!keys.includes(k)||(d!=='ja'&&!f))continue;a[k]=clean({done:d==='ja',first:f?Number(f):null});n++}
+  if(!n){$('load').textContent='Keine Einträge gefunden';return}
+  try{localStorage.setItem(LS,JSON.stringify(a));docs=a;draw(true);$('paste').value='';$('load').textContent=n+(n===1?' Eintrag':' Einträge')+' übernommen'}catch{$('load').textContent='Speichern nicht möglich'}
+};
+draw();
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
